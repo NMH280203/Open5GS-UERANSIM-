@@ -1,0 +1,3 @@
+include:
+  - path: docker/open5gs/compose-files/network-slicing/docker-compose.yaml
+    env_file: docker/open5gs/.env

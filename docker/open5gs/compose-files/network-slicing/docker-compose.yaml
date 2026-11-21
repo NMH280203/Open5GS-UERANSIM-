@@ -1,0 +1,354 @@
+x-open5gs-local: &open5gs-local
+  image: open5gs-local:2.8.0
+  build:
+    context: ../../../..
+    dockerfile: docker/local-open5gs.Dockerfile
+
+x-ueransim-local: &ueransim-local
+  image: ueransim-local:3.3.0
+  build:
+    context: ../../../..
+    dockerfile: docker/local-ueransim.Dockerfile
+
+services:
+  db:
+    container_name: db
+    image: "mongo:${MONGODB_VERSION}"
+    command: "mongod --bind_ip 0.0.0.0 --port 27017"
+    networks:
+      open5gs:
+        aliases:
+          - db.open5gs.org
+    volumes:
+      - db_data:/data/db
+      - db_config:/data/configdb
+    ports:
+      - "0.0.0.0:27017:27017/tcp"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping: 1}).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  subscriber-init:
+    image: "mongo:${MONGODB_VERSION}"
+    entrypoint: ["bash", "/opt/seed-subscribers.sh"]
+    networks:
+      - open5gs
+    volumes:
+      - type: bind
+        source: ../../../../open5gs/misc/db/open5gs-dbctl
+        target: /opt/open5gs-dbctl
+        read_only: true
+      - type: bind
+        source: ../../../../docker/seed-subscribers.sh
+        target: /opt/seed-subscribers.sh
+        read_only: true
+    depends_on:
+      db:
+        condition: service_healthy
+
+  nrf:
+    <<: *open5gs-local
+    container_name: nrf
+    entrypoint: ["open5gs-nrfd"]
+    command: "-c /etc/open5gs/custom/nrf.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - nrf.open5gs.org
+    configs:
+      - source: nrf_config
+        target: /etc/open5gs/custom/nrf.yaml
+
+  ausf:
+    <<: *open5gs-local
+    container_name: ausf
+    entrypoint: ["open5gs-ausfd"]
+    command: "-c /etc/open5gs/custom/ausf.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - ausf.open5gs.org
+    configs:
+      - source: ausf_config
+        target: /etc/open5gs/custom/ausf.yaml
+    depends_on:
+      - nrf
+
+  udm:
+    <<: *open5gs-local
+    container_name: udm
+    entrypoint: ["open5gs-udmd"]
+    command: "-c /etc/open5gs/custom/udm.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - udm.open5gs.org
+    configs:
+      - source: udm_config
+        target: /etc/open5gs/custom/udm.yaml
+    depends_on:
+      - nrf
+
+  udr:
+    <<: *open5gs-local
+    container_name: udr
+    entrypoint: ["open5gs-udrd"]
+    command: "-c /etc/open5gs/custom/udr.yaml"
+    restart: unless-stopped
+    networks:
+      open5gs:
+        aliases:
+          - udr.open5gs.org
+    configs:
+      - source: udr_config
+        target: /etc/open5gs/custom/udr.yaml
+    depends_on:
+      - db
+      - nrf
+
+  nssf:
+    <<: *open5gs-local
+    container_name: nssf
+    entrypoint: ["open5gs-nssfd"]
+    command: "-c /etc/open5gs/custom/nssf.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - nssf.open5gs.org
+    configs:
+      - source: nssf_config
+        target: /etc/open5gs/custom/nssf.yaml
+    depends_on:
+      - nrf
+
+  bsf:
+    <<: *open5gs-local
+    container_name: bsf
+    entrypoint: ["open5gs-bsfd"]
+    command: "-c /etc/open5gs/custom/bsf.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - bsf.open5gs.org
+    configs:
+      - source: bsf_config
+        target: /etc/open5gs/custom/bsf.yaml
+    depends_on:
+      - nrf
+
+  pcf:
+    <<: *open5gs-local
+    container_name: pcf
+    entrypoint: ["open5gs-pcfd"]
+    command: "-c /etc/open5gs/custom/pcf.yaml"
+    restart: unless-stopped
+    networks:
+      open5gs:
+        aliases:
+          - pcf.open5gs.org
+    configs:
+      - source: pcf_config
+        target: /etc/open5gs/custom/pcf.yaml
+    depends_on:
+      - db
+      - nrf
+
+  amf:
+    <<: *open5gs-local
+    container_name: amf
+    entrypoint: ["open5gs-amfd"]
+    command: "-c /etc/open5gs/custom/amf.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - amf.open5gs.org
+    configs:
+      - source: amf_config
+        target: /etc/open5gs/custom/amf.yaml
+    depends_on:
+      - nrf
+
+  smf1:
+    <<: *open5gs-local
+    container_name: smf1
+    entrypoint: ["open5gs-smfd"]
+    command: "-c /etc/open5gs/custom/smf1.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - smf1.open5gs.org
+    configs:
+      - source: smf1_config
+        target: /etc/open5gs/custom/smf1.yaml
+    depends_on:
+      - nrf
+      - upf1
+
+  smf2:
+    <<: *open5gs-local
+    container_name: smf2
+    entrypoint: ["open5gs-smfd"]
+    command: "-c /etc/open5gs/custom/smf2.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - smf2.open5gs.org
+    configs:
+      - source: smf2_config
+        target: /etc/open5gs/custom/smf2.yaml
+    depends_on:
+      - nrf
+      - upf2
+
+  upf1:
+    <<: *open5gs-local
+    container_name: upf1
+    entrypoint: ["upf-entrypoint.sh"]
+    command: "-c /etc/open5gs/custom/upf1.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - upf1.open5gs.org
+    configs:
+      - source: upf1_config
+        target: /etc/open5gs/custom/upf1.yaml
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+
+  upf2:
+    <<: *open5gs-local
+    container_name: upf2
+    entrypoint: ["upf-entrypoint.sh"]
+    command: "-c /etc/open5gs/custom/upf2.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - upf2.open5gs.org
+    configs:
+      - source: upf2_config
+        target: /etc/open5gs/custom/upf2.yaml
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+
+  gnb:
+    <<: *ueransim-local
+    container_name: gnb
+    entrypoint: ["nr-gnb"]
+    command: "-c /UERANSIM/config/gnb.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - gnb.ueransim.org
+    configs:
+      - source: gnb_config
+        target: /UERANSIM/config/gnb.yaml
+    depends_on:
+      - amf
+      - smf1
+      - smf2
+      - pcf
+      - udr
+
+  ue1:
+    <<: *ueransim-local
+    container_name: ue1
+    entrypoint: ["nr-ue"]
+    command: "-c /UERANSIM/config/ue1.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - ue1.ueransim.org
+    configs:
+      - source: ue1_config
+        target: /UERANSIM/config/ue1.yaml
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      gnb:
+        condition: service_started
+      subscriber-init:
+        condition: service_completed_successfully
+
+  ue2:
+    <<: *ueransim-local
+    container_name: ue2
+    entrypoint: ["nr-ue"]
+    command: "-c /UERANSIM/config/ue2.yaml"
+    networks:
+      open5gs:
+        aliases:
+          - ue2.ueransim.org
+    configs:
+      - source: ue2_config
+        target: /UERANSIM/config/ue2.yaml
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      gnb:
+        condition: service_started
+      subscriber-init:
+        condition: service_completed_successfully
+
+  test-server:
+    image: alpine:3.20
+    command: ["sh", "-c", "while :; do sleep 3600; done"]
+    networks:
+      - open5gs
+
+networks:
+  open5gs:
+    name: open5gs
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-ogs
+    ipam:
+      config:
+        - subnet: 10.33.33.0/24
+
+volumes:
+  db_data:
+    name: open5gs_db_data
+    labels:
+      org.open5gs.mongodb_version: ${MONGODB_VERSION}
+  db_config:
+    name: open5gs_db_config
+    labels:
+      org.open5gs.mongodb_version: ${MONGODB_VERSION}
+
+configs:
+  nrf_config:
+    file: ../../../../configs/network-slicing/nrf.yaml
+  ausf_config:
+    file: ../../../../configs/network-slicing/ausf.yaml
+  udm_config:
+    file: ../../../../configs/network-slicing/udm.yaml
+  udr_config:
+    file: ../../../../configs/network-slicing/udr.yaml
+  nssf_config:
+    file: ../../../../configs/network-slicing/nssf.yaml
+  bsf_config:
+    file: ../../../../configs/network-slicing/bsf.yaml
+  pcf_config:
+    file: ../../../../configs/network-slicing/pcf.yaml
+  amf_config:
+    file: ../../../../configs/network-slicing/amf.yaml
+  smf1_config:
+    file: ../../../../configs/network-slicing/smf1.yaml
+  smf2_config:
+    file: ../../../../configs/network-slicing/smf2.yaml
+  upf1_config:
+    file: ../../../../configs/network-slicing/upf1.yaml
+  upf2_config:
+    file: ../../../../configs/network-slicing/upf2.yaml
+  gnb_config:
+    file: ../../../../configs/network-slicing/gnb.yaml
+  ue1_config:
+    file: ../../../../configs/network-slicing/ue1.yaml
+  ue2_config:
+    file: ../../../../configs/network-slicing/ue2.yaml
