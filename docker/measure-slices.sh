@@ -29,10 +29,13 @@ measure_ue() {
 
     docker compose exec -T "$ue" ip route replace 10.77.0.0/24 dev uesimtun0 src "$ue_ip"
 
+    echo "$label: đo RTT không tải"
     docker compose exec -T "$ue" ping -I uesimtun0 -c 20 -W 2 "$server_ip" \
         > "$results_dir/${label}-ping.txt"
+    echo "$label: đo uplink"
     docker compose exec -T "$ue" iperf3 -c "$server_ip" -B "$ue_ip" \
         -t "$duration" -J > "$results_dir/${label}-uplink.json"
+    echo "$label: đo downlink và RTT có tải"
     docker compose exec -T "$ue" iperf3 -c "$server_ip" -B "$ue_ip" \
         -t "$duration" -R -J > "$results_dir/${label}-downlink.json" &
     local iperf_pid=$!

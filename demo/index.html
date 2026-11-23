@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5G Slice Lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>5G Slice Lab</span></div>
+    <div class="top-meta"><span id="connection" class="connection offline"><span class="status-dot"></span>Đang kiểm tra</span><span class="top-divider"></span><span id="clock"></span></div>
+  </header>
+  <div class="layout">
+    <nav class="sidebar" aria-label="Điều hướng">
+      <div class="nav-group-label">WORKSPACE</div>
+      <button class="nav-item active" data-view="overview" type="button">Tổng quan</button>
+      <button class="nav-item" data-view="evidence" type="button">Kết quả đo</button>
+      <button class="nav-item" data-view="logs" type="button">Nhật ký</button>
+      <div class="sidebar-foot"><span class="sidebar-foot-label">MÔ HÌNH</span><strong>Open5GS 2.8.0</strong><span>UERANSIM 3.3.0</span></div>
+    </nav>
+    <main class="content">
+      <section id="overview" class="view active" aria-labelledby="overview-title">
+        <div class="page-head"><div><p class="eyebrow">NETWORK SLICING / LAB 01</p><h1 id="overview-title">Tổng quan hệ thống</h1></div><button id="refresh" class="quiet-button" type="button" title="Làm mới trạng thái">Làm mới</button></div>
+        <div class="action-band">
+          <div class="action-buttons"><button id="start" class="primary-button" type="button">Khởi động</button><button id="reconnect" class="secondary-button" type="button">Kết nối lại</button><button id="check" class="secondary-button" type="button">Kiểm tra kết nối</button><button id="measure" class="secondary-button" type="button">Chạy đo</button><button id="stop" class="danger-button" type="button">Dừng</button></div>
+          <label class="duration-field">Thời gian iPerf3 <span class="input-wrap"><input id="duration" type="number" min="5" max="300" step="1" value="15" inputmode="numeric"><span>giây</span></span></label>
+        </div>
+        <div id="notice" class="notice" role="status" hidden></div>
+        <section class="console-panel" aria-labelledby="console-title">
+          <div class="section-heading console-heading">
+            <div><h2 id="console-title">Toàn bộ log</h2><span id="task-state" class="muted">Chưa có thao tác</span></div>
+            <div class="console-filters" role="group" aria-label="Nguồn log">
+              <button type="button" class="console-filter active" data-console-filter="all" aria-pressed="true">Tất cả</button>
+              <button type="button" class="console-filter" data-console-filter="action" aria-pressed="false">Thao tác</button>
+              <button type="button" class="console-filter" data-console-filter="docker" aria-pressed="false">Docker</button>
+            </div>
+          </div>
+          <div id="console-log" class="terminal console-terminal" role="log" aria-label="Log thao tác và Docker">Đang nhận log...</div>
+        </section>
+        <div class="section-heading"><h2>Trạng thái</h2><span id="updated-at" class="muted"></span></div>
+        <div class="status-grid"><div><span>Container đang chạy</span><strong id="running-count">—</strong></div><div><span>UE đang chạy</span><strong id="ue-count">—</strong></div><div><span>Lượt đo đã lưu</span><strong id="run-count">—</strong></div><div><span>MongoDB</span><strong id="db-state">—</strong></div></div>
+        <div class="section-heading"><h2>Hai slice</h2><span id="record-label" class="muted"></span></div>
+        <div class="slice-grid" id="slice-grid"></div>
+        <div class="section-heading architecture-head"><h2>Kiến trúc</h2></div>
+        <div class="architecture"><img src="/diagram.png" alt="Sơ đồ kiến trúc hai network slice Open5GS và UERANSIM" loading="lazy"></div>
+      </section>
+      <section id="evidence" class="view" aria-labelledby="evidence-title">
+        <div class="page-head"><div><p class="eyebrow">MEASUREMENT / RESULTS</p><h1 id="evidence-title">Kết quả đo</h1></div><a id="download-summary" class="quiet-button disabled-link" href="#" download>Tải CSV</a></div>
+        <div class="evidence-controls"><label for="run-select">Lượt đo</label><select id="run-select"></select><span id="run-date" class="muted"></span></div>
+        <div class="table-scroll"><table class="data-table"><thead><tr><th>Slice</th><th>Uplink</th><th>Downlink</th><th>RTT không tải</th><th>RTT có tải</th><th>Mất gói</th></tr></thead><tbody id="results-body"></tbody></table></div>
+        <div class="section-heading"><h2>Phân bố</h2><span id="distribution-scope" class="muted"></span></div>
+        <div class="table-scroll"><table class="data-table"><thead><tr><th>Slice</th><th>Chỉ số</th><th>Mẫu</th><th>Nhỏ nhất</th><th>Trung vị</th><th>Trung bình</th><th>P95</th><th>Lớn nhất</th></tr></thead><tbody id="distribution-body"></tbody></table></div>
+        <div class="section-heading"><h2>File bằng chứng</h2></div><div id="artifacts" class="artifact-list"></div>
+        <div class="section-heading"><h2 id="artifact-title">Nội dung file</h2></div><pre id="artifact-preview" class="terminal artifact-preview">Chọn một file bằng chứng.</pre>
+      </section>
+      <section id="logs" class="view" aria-labelledby="logs-title">
+        <div class="page-head"><div><p class="eyebrow">SERVICE / OUTPUT</p><h1 id="logs-title">Nhật ký dịch vụ</h1></div><button id="refresh-logs" class="quiet-button" type="button">Làm mới log</button></div>
+        <div class="log-toolbar"><label for="service-select">Dịch vụ</label><select id="service-select"><option value="ue1">UE1</option><option value="ue2">UE2</option><option value="gnb">gNB</option><option value="amf">AMF</option><option value="smf1">SMF1</option><option value="smf2">SMF2</option><option value="upf1">UPF1</option><option value="upf2">UPF2</option><option value="pcf">PCF</option><option value="nssf">NSSF</option><option value="nrf">NRF</option><option value="udm">UDM</option><option value="udr">UDR</option><option value="ausf">AUSF</option><option value="bsf">BSF</option><option value="subscriber-init">Subscriber init</option><option value="db">MongoDB</option><option value="test-server">iPerf3 server</option></select><span id="log-state" class="muted"></span></div>
+        <pre id="service-log" class="terminal log-terminal">Đang tải log...</pre>
+      </section>
+      <footer>Open5GS + UERANSIM · Lab cô lập · RTT là phép đo trong Docker</footer>
+    </main>
+  </div>
+</body>
+</html>
