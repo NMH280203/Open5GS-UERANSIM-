@@ -38,4 +38,4 @@ SMF2 is connected to UPF2, serving IP addresses at the DNN `internet` from the p
 
 ## Succesful operation
 
-The `subscriber-init` service adds the two sample UEs if they are missing. It fails without changing an existing subscriber whose credentials or slice do not match. `UE1` should receive an address in `10.45.0.0/16` and `UE2` in `10.46.0.0/16`. Run `bash docker/check-slices.sh` from the repository root to check both PDU sessions and user-plane connectivity.
+The `subscriber-init` service adds the two sample UEs if they are missing. It fails without changing an existing subscriber whose credentials or slice do not match. `UE1` should receive an address in `10.45.0.0/16` and `UE2` in `10.46.0.0/16`. Run `bash docker/check-slices.sh` from the repository root to check both PDU sessions and user-plane connectivity. The PCF policy assigns 5QI 8 and 40 Mbps AMBR to SD `000001`, and 5QI 9 and 10 Mbps AMBR to SD `000002`. Run `bash docker/measure-slices.sh` to save ping and bidirectional iPerf3 results under `results/`.

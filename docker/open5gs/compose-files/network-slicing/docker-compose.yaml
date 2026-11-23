@@ -205,12 +205,16 @@ services:
   upf1:
     <<: *open5gs-local
     container_name: upf1
-    entrypoint: ["upf-entrypoint.sh"]
+    entrypoint: ["bash", "/usr/local/bin/slice-upf-entrypoint.sh"]
     command: "-c /etc/open5gs/custom/upf1.yaml"
+    environment:
+      SLICE_DOWNLINK_RATE: 40mbit
+      SLICE_UPLINK_RATE: 40mbit
     networks:
       open5gs:
         aliases:
           - upf1.open5gs.org
+      data:
     configs:
       - source: upf1_config
         target: /etc/open5gs/custom/upf1.yaml
@@ -221,12 +225,16 @@ services:
   upf2:
     <<: *open5gs-local
     container_name: upf2
-    entrypoint: ["upf-entrypoint.sh"]
+    entrypoint: ["bash", "/usr/local/bin/slice-upf-entrypoint.sh"]
     command: "-c /etc/open5gs/custom/upf2.yaml"
+    environment:
+      SLICE_DOWNLINK_RATE: 10mbit
+      SLICE_UPLINK_RATE: 10mbit
     networks:
       open5gs:
         aliases:
           - upf2.open5gs.org
+      data:
     configs:
       - source: upf2_config
         target: /etc/open5gs/custom/upf2.yaml
@@ -296,10 +304,12 @@ services:
         condition: service_completed_successfully
 
   test-server:
-    image: alpine:3.20
-    command: ["sh", "-c", "while :; do sleep 3600; done"]
+    <<: *ueransim-local
+    entrypoint: ["iperf3"]
+    command: ["-s"]
     networks:
-      - open5gs
+      data:
+        ipv4_address: 10.77.0.10
 
 networks:
   open5gs:
@@ -310,6 +320,11 @@ networks:
     ipam:
       config:
         - subnet: 10.33.33.0/24
+  data:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.77.0.0/24
 
 volumes:
   db_data:

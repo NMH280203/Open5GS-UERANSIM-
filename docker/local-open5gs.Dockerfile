@@ -25,4 +25,5 @@ RUN wget --quiet \
 
 COPY docker/open5gs/images/upf/helper_functions.sh /usr/local/bin/helper_functions.sh
 COPY docker/open5gs/images/upf/entrypoint.sh /usr/local/bin/upf-entrypoint.sh
+COPY docker/slice-upf-entrypoint.sh /usr/local/bin/slice-upf-entrypoint.sh
 RUN mkdir -p /var/log/open5gs

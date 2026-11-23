@@ -21,7 +21,8 @@ check_ue() {
         return 1
     fi
 
-    docker compose exec -T "$ue" ping -I uesimtun0 -c 3 -W 2 test-server
+    docker compose exec -T "$ue" ip route replace 10.77.0.0/24 dev uesimtun0
+    docker compose exec -T "$ue" ping -I uesimtun0 -c 3 -W 2 10.77.0.10
     echo "$ue: $address, user-plane connectivity OK"
 }
 

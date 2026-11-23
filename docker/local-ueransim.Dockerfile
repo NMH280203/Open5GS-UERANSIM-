@@ -4,7 +4,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG BUILD_JOBS=2
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential cmake iproute2 iputils-ping libsctp-dev \
+    build-essential cmake iperf3 iproute2 iputils-ping libsctp-dev \
     && rm -rf /var/lib/apt/lists/*
 
 COPY UERANSIM/ /UERANSIM/
